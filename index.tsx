@@ -14,17 +14,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Attribution Logic (UTM + Organic) ---
     const UTM_STORAGE_KEY = 'deepstudy_utm_data';
-    const UTM_PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+    const UTM_PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'];
 
     const getStoredUtms = () => {
-        const stored = localStorage.getItem(UTM_STORAGE_KEY);
-        return stored ? JSON.parse(stored) : null;
+        try {
+            const stored = localStorage.getItem(UTM_STORAGE_KEY);
+            return stored ? JSON.parse(stored) as Record<string, string> : null;
+        } catch {
+            return null;
+        }
     };
 
     const captureAttribution = () => {
-        // First-touch logic: if already stored, don't overwrite
-        if (getStoredUtms()) return;
-
         const urlParams = new URLSearchParams(window.location.search);
         let attributionData: Record<string, string> = {};
 
@@ -38,8 +39,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // 2. If no UTMs, check Referrer
+        // URLs with explicit campaign attribution take priority over stored fallbacks.
         if (!hasUtmsInUrl) {
+            if (getStoredUtms()) return;
             const referrer = document.referrer.toLowerCase();
             
             if (!referrer) {
@@ -74,10 +76,12 @@ document.addEventListener('DOMContentLoaded', () => {
         checkoutLinks.forEach(link => {
             try {
                 const url = new URL(link.href);
-                Object.entries(data).forEach(([key, value]) => {
-                    // Only append if the parameter doesn't already exist in the hardcoded URL
-                    if (!url.searchParams.has(key)) {
-                        url.searchParams.set(key, value as string);
+                UTM_PARAMS.forEach(key => {
+                    const value = data[key];
+                    if (value) {
+                        url.searchParams.set(key, value);
+                    } else {
+                        url.searchParams.delete(key);
                     }
                 });
                 link.href = url.toString();
