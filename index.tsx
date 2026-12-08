@@ -104,6 +104,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const contentCurrency = link.dataset.contentCurrency ?? 'BRL';
                 const numericValue = Number(contentValue);
 
+                const fbq = (window as Window & {
+                    fbq?: (command: 'track', event: string, payload: { value: number; currency: string }) => void;
+                }).fbq;
+                if (contentValue && Number.isFinite(numericValue)) {
+                    fbq?.('track', 'InitiateCheckout', { value: numericValue, currency: contentCurrency });
+                }
+
                 const checkoutData = {
                     content_id: contentId,
                     content_name: contentName,
